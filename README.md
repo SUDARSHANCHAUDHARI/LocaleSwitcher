@@ -13,6 +13,13 @@
 
 Sets a booted iOS simulator's language + locale for i18n testing, then restarts the app domain so the change applies. Wraps simctl. Stdlib only.
 
+## Screenshot
+
+<!-- Add a screenshot at docs/screenshot.png, then uncomment:
+<p align="center"><img src="docs/screenshot.png" alt="LocaleSwitcher screenshot" width="640"></p>
+-->
+_Screenshot coming soon._
+
 ## Installation
 
 Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
