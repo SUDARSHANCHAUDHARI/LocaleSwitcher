@@ -10,6 +10,7 @@ Usage:
   python3 locale_switcher.py ja_JP ja --device "iPhone 17 Pro"
   python3 locale_switcher.py --about
 """
+import re
 import sys
 import json
 import argparse
@@ -19,19 +20,40 @@ ABOUT = ("\n  LocaleSwitcher v1.0\n  Author:  Sudarshan Chaudhari\n  Company: Su
          "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
 
 
+# BCP 47 / Apple style: en, en_US, zh-Hans, sr_Latn_RS, es_419
+TAG = re.compile(r"[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*")
+
+
 def sim(*args):
-    return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True)
+    try:
+        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit("  ✗ xcrun not found — install Xcode command line tools")
+
+
+def step(*args):
+    r = sim(*args)
+    if r.returncode != 0:
+        sys.exit(f"  ✗ simctl {args[0]} failed: {r.stderr.strip()}")
+
+
+def devices(*filters) -> dict:
+    r = sim("list", "devices", *filters, "--json")
+    try:
+        return json.loads(r.stdout or "{}").get("devices", {})
+    except json.JSONDecodeError:
+        sys.exit(f"  ✗ simctl list failed: {r.stderr.strip()}")
 
 
 def target(device: str) -> str:
-    if not device:
-        return "booted"
-    data = json.loads(sim("list", "devices", "available", "--json").stdout).get("devices", {})
-    for lst in data.values():
+    # a real UDID, because "booted" stops matching once the sim is shut down
+    want = "booted" if not device else "available"
+    for lst in devices(want).values():
         for d in lst:
-            if d.get("name") == device:
+            if not device or d.get("name") == device:
                 return d.get("udid")
-    return "booted"
+    sys.exit(f"  ✗ no simulator named {device!r}" if device
+             else "  ✗ no booted simulator — boot one or pass --device")
 
 
 def main():
@@ -42,14 +64,17 @@ def main():
     ap.add_argument("language", help="e.g. th, ja, en")
     ap.add_argument("--device", default="")
     a = ap.parse_args()
+    for v in (a.locale, a.language):
+        if not TAG.fullmatch(v):
+            ap.error(f"not a locale/language code: {v!r}")
     t = target(a.device)
     # write the two prefs, then reboot the sim for a clean apply
-    sim("spawn", t, "defaults", "write", "-g", "AppleLocale", "-string", a.locale)
-    sim("spawn", t, "defaults", "write", "-g", "AppleLanguages", "-array", a.language)
+    step("spawn", t, "defaults", "write", "-g", "AppleLocale", "-string", a.locale)
+    step("spawn", t, "defaults", "write", "-g", "AppleLanguages", "-array", a.language)
     print(f"  set AppleLocale={a.locale}, AppleLanguages=[{a.language}]")
     print("  rebooting sim to apply…")
-    sim("shutdown", t)
-    sim("boot", t)
+    step("shutdown", t)
+    step("boot", t)
     subprocess.run(["open", "-a", "Simulator"], check=False)
     print("  ✓ done — relaunch your app")
 
