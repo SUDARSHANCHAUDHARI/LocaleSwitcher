@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-locale_switcher.py — LocaleSwitcher (SudarshanTechLabs)   [UNVERIFIED — test on your Mac]
+locale_switcher.py — LocaleSwitcher (SudarshanTechLabs)
 
 Sets a booted iOS simulator's language + locale for i18n testing, then restarts the app
 domain so the change applies. Wraps simctl. Stdlib only.
@@ -17,7 +17,7 @@ import argparse
 import subprocess
 
 ABOUT = ("\n  LocaleSwitcher v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n"
-         "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
+         "  © 2026 SudarshanTechLabs. MIT License.\n  sunny.sudarshan@gmail.com\n")
 
 
 # BCP 47 / Apple style: en, en_US, zh-Hans, sr_Latn_RS, es_419
