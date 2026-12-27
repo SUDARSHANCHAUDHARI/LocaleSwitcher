@@ -56,6 +56,14 @@ def target(device: str) -> str:
              else "  ✗ no booted simulator — boot one or pass --device")
 
 
+def show_simulator():
+    # Xcode 27 replaced Simulator.app with DeviceHub.app
+    for app in ("Simulator", "DeviceHub"):
+        if subprocess.run(["open", "-a", app], capture_output=True).returncode == 0:
+            return
+    print("  note: could not open the simulator window; the simulator still runs in the background")
+
+
 def main():
     if "--about" in sys.argv:
         print(ABOUT); return
@@ -75,7 +83,7 @@ def main():
     print("  rebooting sim to apply…")
     step("shutdown", t)
     step("boot", t)
-    subprocess.run(["open", "-a", "Simulator"], check=False)
+    show_simulator()
     print("  ✓ done — relaunch your app")
 
 
